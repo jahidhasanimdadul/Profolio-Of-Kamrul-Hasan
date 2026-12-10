@@ -1,0 +1,317 @@
+{
+  "entities": {
+    "Portfolio": {
+      "title": "Portfolio",
+      "description": "Complete CV and portfolio configuration document for the public portfolio website.",
+      "type": "object",
+      "properties": {
+        "profile": {
+          "type": "object",
+          "description": "Profile info, bio, contact links, portrait URLs, and PDF resume URL."
+        },
+        "metrics": {
+          "type": "array",
+          "description": "Key career highlight metrics shown in the About section."
+        },
+        "experience": {
+          "type": "array",
+          "description": "Chronological work experience and plant progression items."
+        },
+        "projects": {
+          "type": "array",
+          "description": "Operational projects and case studies."
+        },
+        "skillMeters": {
+          "type": "array",
+          "description": "Skills with percentage proficiency bars."
+        },
+        "skills": {
+          "type": "array",
+          "description": "Categorized skill discipline groups."
+        },
+        "education": {
+          "type": "array",
+          "description": "Academic degrees and school records."
+        },
+        "certifications": {
+          "type": "array",
+          "description": "Professional certifications and badges."
+        },
+        "languages": {
+          "type": "array",
+          "description": "Spoken and written languages."
+        },
+        "qualities": {
+          "type": "array",
+          "description": "Key professional qualities."
+        },
+        "references": {
+          "type": "array",
+          "description": "Verified professional references."
+        },
+        "personalInfo": {
+          "type": "object",
+          "description": "Personal particulars and permanent address."
+        },
+        "testimonial": {
+          "type": "object",
+          "description": "Optional endorsement quote."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last portfolio update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin user who last updated the document."
+        }
+      },
+      "required": [
+        "profile",
+        "metrics",
+        "experience",
+        "projects",
+        "skillMeters",
+        "skills",
+        "education",
+        "certifications",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Firebase Auth UID granted admin CMS write access.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Google account email address of the admin."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name of the approved admin."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional profile photo URL of the approved admin."
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the bootstrap admin who added this admin."
+        }
+      },
+      "required": ["email", "addedAt", "addedBy"]
+    },
+    "AdminAccessRequest": {
+      "title": "AdminAccessRequest",
+      "description": "Access request submitted by a Google-authenticated user awaiting primary admin approval.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the requesting user."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Verified Google email of the requesting user."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name of the requesting user."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional Google avatar URL."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional note from the applicant."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "description": "Approval workflow status."
+        },
+        "requestedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the request was submitted."
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when reviewed by the primary admin."
+        },
+        "reviewedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the primary admin who reviewed the request."
+        }
+      },
+      "required": ["uid", "email", "displayName", "status", "requestedAt"]
+    },
+    "SiteAnalytics": {
+      "title": "SiteAnalytics",
+      "description": "Portfolio aggregate view counter starting from 0.",
+      "type": "object",
+      "properties": {
+        "totalViews": {
+          "type": "integer",
+          "description": "Total portfolio visits starting from 0."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest view increment."
+        }
+      },
+      "required": ["totalViews", "updatedAt"]
+    },
+    "SitePresence": {
+      "title": "SitePresence",
+      "description": "Real-time active visitor presence heartbeat document.",
+      "type": "object",
+      "properties": {
+        "startedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Session start timestamp."
+        },
+        "lastSeen": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Latest heartbeat timestamp."
+        },
+        "device": {
+          "type": "string",
+          "enum": ["mobile", "tablet", "desktop"],
+          "description": "Visitor device category."
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Current visited route/hash."
+        }
+      },
+      "required": ["startedAt", "lastSeen", "device", "path"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Direct visitor inquiry submitted via the portfolio Contact form and viewed in the Admin Inbox.",
+      "type": "object",
+      "properties": {
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Full name of the sender."
+        },
+        "senderEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Reply email address of the sender."
+        },
+        "senderPhone": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional phone or WhatsApp number of the sender."
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional subject or role title."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Message body sent to the portfolio owner."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["unread", "read"],
+          "description": "Read status inside the Admin Inbox."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the message was submitted."
+        },
+        "readAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when marked read/unread by an admin."
+        },
+        "readBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who updated the message status."
+        }
+      },
+      "required": ["senderName", "senderEmail", "message", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/portfolio/{docId}": {
+      "schema": {
+        "$ref": "#/entities/Portfolio"
+      },
+      "description": "Publicly readable portfolio document (docId = 'main'), writable only by verified admins."
+    },
+    "/admins/{uid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Authorized admin accounts managed by the primary admin."
+    },
+    "/adminRequests/{uid}": {
+      "schema": {
+        "$ref": "#/entities/AdminAccessRequest"
+      },
+      "description": "Pending and reviewed admin access requests submitted via Google Sign-In."
+    },
+    "/analytics/{docId}": {
+      "schema": {
+        "$ref": "#/entities/SiteAnalytics"
+      },
+      "description": "Aggregate visitor counter readable and resettable by verified admins."
+    },
+    "/sitePresence/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/SitePresence"
+      },
+      "description": "Live visitor heartbeat documents for the real-time admin viewer dashboard."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/ContactMessage"
+      },
+      "description": "Direct inquiries submitted through the public Contact form, readable and manageable only by verified admins."
+    }
+  }
+}

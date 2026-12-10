@@ -1,0 +1,351 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'jahidhasanpciu@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        isBootstrapAdmin() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidPortfolio(data) {
+      return data.keys().hasAll([
+        'profile',
+        'metrics',
+        'experience',
+        'projects',
+        'skillMeters',
+        'skills',
+        'education',
+        'certifications',
+        'updatedAt',
+        'updatedBy'
+      ]) &&
+      data.keys().hasOnly([
+        'profile',
+        'metrics',
+        'experience',
+        'projects',
+        'skillMeters',
+        'skills',
+        'education',
+        'certifications',
+        'languages',
+        'qualities',
+        'references',
+        'personalInfo',
+        'testimonial',
+        'updatedAt',
+        'updatedBy'
+      ]) &&
+      data.updatedBy is string &&
+      data.updatedBy == request.auth.uid &&
+      data.updatedAt == request.time &&
+      data.profile is map &&
+      data.profile.keys().hasAll(['name', 'role', 'email']) &&
+      data.profile.name is string &&
+      data.profile.name.size() >= 1 &&
+      data.profile.name.size() <= 120 &&
+      data.profile.role is string &&
+      data.profile.role.size() <= 160 &&
+      data.profile.email is string &&
+      data.profile.email.size() <= 160 &&
+      data.metrics is list &&
+      data.metrics.size() <= 12 &&
+      (data.metrics.size() == 0 || data.metrics[0] is map) &&
+      data.experience is list &&
+      data.experience.size() <= 30 &&
+      (data.experience.size() == 0 || data.experience[0] is map) &&
+      data.projects is list &&
+      data.projects.size() <= 30 &&
+      (data.projects.size() == 0 || data.projects[0] is map) &&
+      data.skillMeters is list &&
+      data.skillMeters.size() <= 30 &&
+      (data.skillMeters.size() == 0 || data.skillMeters[0] is map) &&
+      data.skills is list &&
+      data.skills.size() <= 20 &&
+      (data.skills.size() == 0 || data.skills[0] is map) &&
+      data.education is list &&
+      data.education.size() <= 20 &&
+      (data.education.size() == 0 || data.education[0] is map) &&
+      data.certifications is list &&
+      data.certifications.size() <= 30 &&
+      (data.certifications.size() == 0 || data.certifications[0] is map) &&
+      (!('languages' in data) || (data.languages is list && data.languages.size() <= 20 && (data.languages.size() == 0 || data.languages[0] is string))) &&
+      (!('qualities' in data) || (data.qualities is list && data.qualities.size() <= 20 && (data.qualities.size() == 0 || data.qualities[0] is string))) &&
+      (!('references' in data) || (data.references is list && data.references.size() <= 20 && (data.references.size() == 0 || data.references[0] is map))) &&
+      (!('personalInfo' in data) || data.personalInfo is map) &&
+      (!('testimonial' in data) || data.testimonial is map);
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'addedAt', 'addedBy']) &&
+        data.keys().hasOnly(['email', 'displayName', 'photoURL', 'addedAt', 'addedBy']) &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 160 &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120)) &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        data.addedAt == request.time &&
+        data.addedBy is string &&
+        data.addedBy == request.auth.uid;
+    }
+
+    function isValidAdminRequestCreate(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'status', 'requestedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'note', 'status', 'requestedAt']) &&
+        data.uid is string &&
+        data.uid == uid &&
+        data.uid == request.auth.uid &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 160 &&
+        data.email == request.auth.token.email &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 120 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+        data.status == 'pending' &&
+        data.requestedAt == request.time;
+    }
+
+    function isValidAdminRequestReview(data) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'displayName',
+          'status',
+          'requestedAt',
+          'reviewedAt',
+          'reviewedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'uid',
+          'email',
+          'displayName',
+          'photoURL',
+          'note',
+          'status',
+          'requestedAt',
+          'reviewedAt',
+          'reviewedBy'
+        ]) &&
+        data.uid == existing().uid &&
+        data.email == existing().email &&
+        data.displayName == existing().displayName &&
+        data.requestedAt == existing().requestedAt &&
+        data.status in ['approved', 'rejected'] &&
+        data.reviewedAt == request.time &&
+        data.reviewedBy is string &&
+        data.reviewedBy == request.auth.uid;
+    }
+
+    function isValidAnalyticsCreate(data) {
+      return data.keys().hasAll(['totalViews', 'updatedAt']) &&
+        data.keys().hasOnly(['totalViews', 'updatedAt']) &&
+        data.totalViews is int &&
+        data.totalViews == 1 &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAnalyticsUpdate(data) {
+      return data.keys().hasAll(['totalViews', 'updatedAt']) &&
+        data.keys().hasOnly(['totalViews', 'updatedAt']) &&
+        data.diff(existing()).affectedKeys().hasOnly(['totalViews', 'updatedAt']) &&
+        data.totalViews is int &&
+        existing().totalViews is int &&
+        data.totalViews == existing().totalViews + 1 &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidPresenceCreate(data) {
+      return data.keys().hasAll(['startedAt', 'lastSeen', 'device', 'path']) &&
+        data.keys().hasOnly(['startedAt', 'lastSeen', 'device', 'path']) &&
+        data.startedAt == request.time &&
+        data.lastSeen == request.time &&
+        data.device in ['mobile', 'tablet', 'desktop'] &&
+        data.path is string &&
+        data.path.size() >= 1 &&
+        data.path.size() <= 120;
+    }
+
+    function isValidPresenceUpdate(data) {
+      return data.keys().hasAll(['startedAt', 'lastSeen', 'device', 'path']) &&
+        data.keys().hasOnly(['startedAt', 'lastSeen', 'device', 'path']) &&
+        data.diff(existing()).affectedKeys().hasOnly(['lastSeen', 'device', 'path']) &&
+        data.startedAt == existing().startedAt &&
+        data.lastSeen == request.time &&
+        data.device in ['mobile', 'tablet', 'desktop'] &&
+        data.path is string &&
+        data.path.size() >= 1 &&
+        data.path.size() <= 120;
+    }
+
+    function isValidContactMessageCreate(data) {
+      return data.keys().hasAll(['senderName', 'senderEmail', 'message', 'status', 'createdAt']) &&
+        data.keys().hasOnly([
+          'senderName',
+          'senderEmail',
+          'senderPhone',
+          'subject',
+          'message',
+          'status',
+          'createdAt'
+        ]) &&
+        data.senderName is string &&
+        data.senderName.size() >= 1 &&
+        data.senderName.size() <= 120 &&
+        data.senderEmail is string &&
+        data.senderEmail.size() >= 3 &&
+        data.senderEmail.size() <= 160 &&
+        data.senderEmail.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        (!('senderPhone' in data) || (data.senderPhone is string && data.senderPhone.size() <= 40)) &&
+        (!('subject' in data) || (data.subject is string && data.subject.size() <= 160)) &&
+        data.message is string &&
+        data.message.size() >= 1 &&
+        data.message.size() <= 2000 &&
+        data.status == 'unread' &&
+        data.createdAt == request.time;
+    }
+
+    function isValidContactMessageUpdate(data) {
+      return data.keys().hasAll([
+          'senderName',
+          'senderEmail',
+          'message',
+          'status',
+          'createdAt',
+          'readAt',
+          'readBy'
+        ]) &&
+        data.keys().hasOnly([
+          'senderName',
+          'senderEmail',
+          'senderPhone',
+          'subject',
+          'message',
+          'status',
+          'createdAt',
+          'readAt',
+          'readBy'
+        ]) &&
+        data.senderName == existing().senderName &&
+        data.senderEmail == existing().senderEmail &&
+        data.message == existing().message &&
+        data.createdAt == existing().createdAt &&
+        data.status in ['unread', 'read'] &&
+        data.readAt == request.time &&
+        data.readBy is string &&
+        data.readBy == request.auth.uid;
+    }
+
+    match /portfolio/{docId} {
+      allow get: if isValidId(docId) && docId == 'main';
+      allow list: if false;
+      allow create: if isValidId(docId) && docId == 'main' && isAdmin() && isValidPortfolio(incoming());
+      allow update: if isValidId(docId) && docId == 'main' && isAdmin() && isValidPortfolio(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'profile',
+          'metrics',
+          'experience',
+          'projects',
+          'skillMeters',
+          'skills',
+          'education',
+          'certifications',
+          'languages',
+          'qualities',
+          'references',
+          'personalInfo',
+          'testimonial',
+          'updatedAt',
+          'updatedBy'
+        ]);
+      allow delete: if isValidId(docId) && docId == 'main' && isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isBootstrapAdmin() || (isVerifiedUser() && request.auth.uid == uid));
+      allow list: if isBootstrapAdmin();
+      allow create: if isValidId(uid) && isBootstrapAdmin() && isValidAdminUser(incoming());
+      allow update: if false;
+      allow delete: if isValidId(uid) && isBootstrapAdmin() && uid != request.auth.uid;
+    }
+
+    match /adminRequests/{uid} {
+      allow get: if isValidId(uid) && (isBootstrapAdmin() || (isVerifiedUser() && request.auth.uid == uid));
+      allow list: if isBootstrapAdmin();
+      allow create: if isVerifiedUser() && isValidId(uid) &&
+        isValidAdminRequestCreate(incoming(), uid) &&
+        !exists(/databases/$(database)/documents/admins/$(uid));
+      allow update: if isBootstrapAdmin() && isValidId(uid) &&
+        isValidAdminRequestReview(incoming()) &&
+        existing().status == 'pending' &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedAt', 'reviewedBy']) &&
+        (incoming().status != 'approved' || existsAfter(/databases/$(database)/documents/admins/$(uid)));
+      allow delete: if isValidId(uid) && (isBootstrapAdmin() || (isVerifiedUser() && request.auth.uid == uid));
+    }
+
+    match /analytics/{docId} {
+      allow get: if isValidId(docId) && docId == 'summary' && isAdmin();
+      allow list: if false;
+      allow create: if isValidId(docId) && docId == 'summary' && isValidAnalyticsCreate(incoming());
+      allow update: if isValidId(docId) && docId == 'summary' && isValidAnalyticsUpdate(incoming());
+      allow delete: if isValidId(docId) && docId == 'summary' && isAdmin();
+    }
+
+    match /sitePresence/{sessionId} {
+      allow get: if isValidId(sessionId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(sessionId) && isValidPresenceCreate(incoming());
+      allow update: if isValidId(sessionId) && isValidPresenceUpdate(incoming());
+      allow delete: if isValidId(sessionId);
+    }
+
+    match /contactMessages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId) && isValidContactMessageCreate(incoming());
+      allow update: if isValidId(messageId) &&
+        isAdmin() &&
+        isValidContactMessageUpdate(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'readAt', 'readBy']);
+      allow delete: if isValidId(messageId) && isAdmin();
+    }
+
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, write: if false;
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Executive CV & Portfolio",
+  "description": "Modern, fast-loading responsive personal portfolio and interactive CV website with light and dark mode support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
